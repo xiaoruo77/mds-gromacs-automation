@@ -28,6 +28,7 @@ For protein-nucleic systems, use the same commands under `02_nu_pro/group_script
 
 ## Documentation
 
+- [Getting started from zero](docs/GETTING_STARTED.md)
 - [Quick start for the two group scripts](docs/USAGE_SIMPLE.md)
 - [Detailed usage for every script](docs/USAGE_DETAILED.md)
 

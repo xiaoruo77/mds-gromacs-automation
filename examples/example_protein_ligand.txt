@@ -1,104 +1,195 @@
 # =============================================================
 # GROMACS 蛋白-配体/多糖自动化示例配置
-# 使用方法：
-#   python3 01_poly_pro/group_scripts/prepare_pressh.py examples/example_protein_ligand.txt
-#   python3 01_poly_pro/group_scripts/ful_md.py examples/example_protein_ligand.txt
+# =============================================================
+# 这个文件不能直接运行，因为 /path/to/... 都是占位符。
+# 你需要把它复制成 my_config.txt，然后把路径改成你自己的路径。
+#
+# 运行方式：
+#   cd /path/to/MDS_code/2026_8_16_gromacs
+#   python3 01_poly_pro/group_scripts/prepare_pressh.py my_config.txt
+#   python3 01_poly_pro/group_scripts/ful_md.py my_config.txt
 # =============================================================
 
-# 输入文件所在目录
+# ------------------------------------------------------------------
+# 1. 输入文件
+# ------------------------------------------------------------------
+
+# 输入文件所在的目录。
+# 目录中需要包含下面三个 PDB 文件。
+# 可填写 Linux 路径、WSL UNC 路径或 Windows 盘符路径。
 raw_path = /path/to/input_files
 
-# 复合物 PDB
+# 蛋白和配体/多糖对接后合并的复合物 PDB。
+# 这个文件必须能在 raw_path 中找到。
 cp_pdb = complex.pdb
 
-# 配体/多糖 PDB
+# 单独导出的配体/多糖 PDB。
+# 用于生成配体拓扑。
 lp_pdb = ligand.pdb
 
-# 受体蛋白 PDB
+# 单独导出的受体蛋白 PDB。
+# 用于生成蛋白拓扑。
 rp_pdb = receptor.pdb
 
-# GLYCAM-Web 构建目录；非多糖体系可留空
+# 从 GLYCAM-Web 下载并解压的多糖构建目录。
+# 如果你跑的是普通小分子配体，可以留空。
+# 如果是多糖/GLYCAM 体系，需要填写目录路径。
 glycam_files = /path/to/glycam_build_directory
 
-# 项目输出根目录
+# ------------------------------------------------------------------
+# 2. 输出位置和项目名称
+# ------------------------------------------------------------------
+
+# 项目输出根目录。
+# 脚本会在该目录下创建一个以 project_name 命名的文件夹。
 target_path = /path/to/output_root
 
-# 项目名称
+# 项目名称，也会成为项目文件夹名称。
+# 建议使用英文字母、数字和下划线，不要包含 / 或 \。
 project_name = example_protein_ligand
 
-# 生成并预平衡多少个 work
+# 需要生成多少个独立重复实验 work。
+# 每个 work 都会完成完整的 EM、NVT、NPT。
+# 例如 copy_num = 3 会生成 work_1、work_2、work_3。
 copy_num = 1
 
-# GROMACS 自动化脚本根目录
+# ------------------------------------------------------------------
+# 3. 脚本和软件路径
+# ------------------------------------------------------------------
+
+# GROMACS 自动化脚本根目录。
+# 必须指向仓库中的 01_poly_pro 目录。
 auto_file_win = /path/to/MDS_code/2026_8_16_gromacs/01_poly_pro
 
-# GROMACS 可执行文件；留空则从 PATH 或默认位置查找
+# GROMACS 可执行文件绝对路径。
+# 留空时脚本会尝试从 PATH 或默认位置自动查找 gmx。
 gmx_path =
 
-# acpype 可执行文件；留空则从 PATH 或 Conda 环境查找
+# acpype 可执行文件绝对路径。
+# 留空时脚本会尝试从 PATH 或 Conda 环境自动查找 acpype。
 acpype_path =
 
-# MPI 进程数
+# ------------------------------------------------------------------
+# 4. 硬件设置
+# ------------------------------------------------------------------
+
+# MPI 进程数。
+# 单机、单 GPU 通常填 1。
 hw_mpi = 1
 
-# 核心布局标签，仅用于记录
+# CPU 核心布局标签，例如 6+4。
+# 这个字段主要用于记录，不会直接影响 GROMACS 运行。
 hw_cores =
 
-# OpenMP 线程数
+# OpenMP 线程数。
+# 例如 8、12 或 16，会作为 mdrun 的 -ntomp 使用。
 hw_threads = 1
 
-# CPU/GPU 标签；可留空自动探测
+# CPU 型号标签。
+# 留空则自动探测并记录。
 cpu_model =
+
+# GPU 型号标签。
+# 留空则自动探测并记录。
 gpu_model =
 
-# 力场选择：F=按名称选择
+# ------------------------------------------------------------------
+# 5. 力场和水模型
+# ------------------------------------------------------------------
+
+# 力场和水模型的模板选择方式。
+# T：使用下面的 *_idx 数字。
+# F：使用 *_name 名字，推荐使用 F。
 use_id = F
 
-# 力场仓库开关
+# 力场仓库开关。
+# T：强制去 ff_path 找力场。
+# F：使用仓库默认的 00_tool_file/force_field。
+# 注意：公开仓库不包含力场文件，使用前需要自行放入。
 ff_warehouse = T
 
-# 自定义力场目录；留空时使用默认仓库
+# 自定义力场目录。
+# 仅在 ff_warehouse = T 且非空时生效。
 ff_path =
 
-# 力场序号，仅 use_id=T 时使用
+# 力场序号。
+# 仅在 use_id = T 时使用。
 ff_idx = 1
 
-# 力场名称，use_id=F 时使用
+# 力场名称，不需要写 .ff。
+# use_id = F 时读取。
+# 常用：amber14sb、amber19sb、amber99sb-ildn、charmm27、oplsaa。
 ff_name = amber14sb
 
-# 水模型序号，仅 use_id=T 时使用
+# 水模型序号。
+# 仅在 use_id = T 时使用。
 Water_idx = 1
 
-# 水模型名称
+# 水模型名称。
+# use_id = F 时读取，并且脚本会核对所选力场是否支持。
 water_name = tip3p
 
-# MDP 仓库开关
+# ------------------------------------------------------------------
+# 6. EM/NVT/NPT/MD 参数模板
+# ------------------------------------------------------------------
+
+# MDP 模板仓库开关。
+# T：使用自定义路径。
+# F：使用默认的 00_tool_file 对应子目录。
 mdp_warehouse = F
 
-# EM/NVT/NPT/MD 模板设置
+# EM 模板目录、序号和文件名。
+# 路径留空时使用默认仓库。
 em_mdp_path =
 em_mdp_idx = 1
 em_mdp_name = usual_em.mdp
 
+# NVT 模板目录、序号和文件名。
 nvt_mdp_path =
 nvt_mdp_idx = 1
 nvt_mdp_name = usual_nvt.mdp
 
+# NPT 模板目录、序号和文件名。
 npt_mdp_path =
 npt_mdp_idx = 1
 npt_mdp_name = usual_npt.mdp
 
+# 正式 MD 模板目录、序号和文件名。
 md_mdp_path =
 md_mdp_idx = 1
 md_mdp_name = usual_md.mdp
 
-# 索引组选择：F=自动识别
+# ------------------------------------------------------------------
+# 7. 索引组
+# ------------------------------------------------------------------
+
+# 索引组选择方式。
+# F：自动识别 Protein 和配体并合并。
+# T：使用下面 ndx_groups 指定的组序号。
 ndx_choose = F
+
+# 手动指定的组序号，例如 1,12。
+# 仅在 ndx_choose = T 时使用。
 ndx_groups = 1,12
+
+# 合并后的新组名称。
+# 不填时脚本使用默认名 protein_ligand。
 ndx_name = protein_ligand
 
-# 正式 MD 时长，单位 ns；留空则使用 md.mdp 中的 nsteps
+# ------------------------------------------------------------------
+# 8. 正式 MD 设置
+# ------------------------------------------------------------------
+
+# 正式 MD 时长，单位 ns。
+# 可写 10、2.5、0.002 等。
+# 留空：完全使用 md_mdp_name 中的 nsteps 和 dt。
+# 非空：根据 .mdp 中的 dt 自动计算 nsteps。
+# 注意：prepare_pressh 忽略这个参数，只有 ful_md 使用。
 md_time_ns =
 
-# 正式 MD 跑几个 work；仅 ful_md 使用
+# 正式 MD 跑多少个 work。
+# 例如 copy_num = 3、begin_md = 1：
+#   仍然生成并预平衡 3 个 work，但只给 work_1 跑正式 MD。
+# 必须满足 1 <= begin_md <= copy_num。
+# 留空则不跑正式 MD。
 begin_md =
