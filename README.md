@@ -31,6 +31,12 @@ For protein-nucleic systems, use the same commands under `02_nu_pro/group_script
 - [Quick start for the two group scripts](docs/USAGE_SIMPLE.md)
 - [Detailed usage for every script](docs/USAGE_DETAILED.md)
 
+## Example configuration
+
+An example configuration file is available at:
+
+- [examples/example_protein_ligand.txt](examples/example_protein_ligand.txt)
+
 ## Configuration files
 
 Configuration files use `key = value` syntax. `#` starts a comment.

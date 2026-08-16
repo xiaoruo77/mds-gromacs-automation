@@ -1,0 +1,104 @@
+# =============================================================
+# GROMACS 蛋白-配体/多糖自动化示例配置
+# 使用方法：
+#   python3 01_poly_pro/group_scripts/prepare_pressh.py examples/example_protein_ligand.txt
+#   python3 01_poly_pro/group_scripts/ful_md.py examples/example_protein_ligand.txt
+# =============================================================
+
+# 输入文件所在目录
+raw_path = /path/to/input_files
+
+# 复合物 PDB
+cp_pdb = complex.pdb
+
+# 配体/多糖 PDB
+lp_pdb = ligand.pdb
+
+# 受体蛋白 PDB
+rp_pdb = receptor.pdb
+
+# GLYCAM-Web 构建目录；非多糖体系可留空
+glycam_files = /path/to/glycam_build_directory
+
+# 项目输出根目录
+target_path = /path/to/output_root
+
+# 项目名称
+project_name = example_protein_ligand
+
+# 生成并预平衡多少个 work
+copy_num = 1
+
+# GROMACS 自动化脚本根目录
+auto_file_win = /path/to/MDS_code/2026_8_16_gromacs/01_poly_pro
+
+# GROMACS 可执行文件；留空则从 PATH 或默认位置查找
+gmx_path =
+
+# acpype 可执行文件；留空则从 PATH 或 Conda 环境查找
+acpype_path =
+
+# MPI 进程数
+hw_mpi = 1
+
+# 核心布局标签，仅用于记录
+hw_cores =
+
+# OpenMP 线程数
+hw_threads = 1
+
+# CPU/GPU 标签；可留空自动探测
+cpu_model =
+gpu_model =
+
+# 力场选择：F=按名称选择
+use_id = F
+
+# 力场仓库开关
+ff_warehouse = T
+
+# 自定义力场目录；留空时使用默认仓库
+ff_path =
+
+# 力场序号，仅 use_id=T 时使用
+ff_idx = 1
+
+# 力场名称，use_id=F 时使用
+ff_name = amber14sb
+
+# 水模型序号，仅 use_id=T 时使用
+Water_idx = 1
+
+# 水模型名称
+water_name = tip3p
+
+# MDP 仓库开关
+mdp_warehouse = F
+
+# EM/NVT/NPT/MD 模板设置
+em_mdp_path =
+em_mdp_idx = 1
+em_mdp_name = usual_em.mdp
+
+nvt_mdp_path =
+nvt_mdp_idx = 1
+nvt_mdp_name = usual_nvt.mdp
+
+npt_mdp_path =
+npt_mdp_idx = 1
+npt_mdp_name = usual_npt.mdp
+
+md_mdp_path =
+md_mdp_idx = 1
+md_mdp_name = usual_md.mdp
+
+# 索引组选择：F=自动识别
+ndx_choose = F
+ndx_groups = 1,12
+ndx_name = protein_ligand
+
+# 正式 MD 时长，单位 ns；留空则使用 md.mdp 中的 nsteps
+md_time_ns =
+
+# 正式 MD 跑几个 work；仅 ful_md 使用
+begin_md =
