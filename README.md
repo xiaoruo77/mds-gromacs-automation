@@ -26,6 +26,11 @@ For protein-nucleic systems, use the same commands under `02_nu_pro/group_script
 
 `automated_scripts/` contains the individual stage scripts. Normally you do not need to call them directly; the group scripts orchestrate them and support resuming after interruption.
 
+## Documentation
+
+- [Quick start for the two group scripts](docs/USAGE_SIMPLE.md)
+- [Detailed usage for every script](docs/USAGE_DETAILED.md)
+
 ## Configuration files
 
 Configuration files use `key = value` syntax. `#` starts a comment.
