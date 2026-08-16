@@ -1,0 +1,49 @@
+
+define                  = -DPOSRES -DPOSRES_LIG ; enable protein and ligand position restraints
+integrator              = md            ; 跳蛙积分算法
+nsteps                  = 100000        ; 总步数增加到 10w 步
+dt                      = 0.0005         ; 步长降低为 0.0005 ps 
+
+; 输出控制
+nstxout                 = 5000          ; 减少轨迹输出频率，节省空间
+nstvout                 = 5000
+nstfout                 = 0
+nstenergy               = 1000
+nstlog                  = 1000
+
+; 约束控制 (针对 LINCS 警告进行强化)
+continuation            = no            ; 第一次平衡，不接续
+constraint_algorithm    = lincs         ; LINCS 算法
+constraints             = h-bonds       ; 约束所有涉及氢原子的键
+lincs_iter              = 4             ; 增加迭代次数，提高精度
+lincs_order             = 6             ; 增加阶数，更稳定
+
+; 非键相互作用 (适配你的 RTX 5060 Ti)
+cutoff-scheme           = Verlet
+ns_type                 = grid
+nstlist                 = 40            ; 提高更新频率建议，适配 GPU
+rcoulomb                = 1.2
+rvdw                    = 1.2
+DispCorr                = EnerPres
+
+; 长程静电处理
+coulombtype             = PME
+pme_order               = 4
+fourierspacing          = 0.16
+
+; 控温 (修正组名大小写)
+tcoupl                  = V-rescale     ; 推荐的 V-rescale 控温
+tc-grps                 = protein_ligand Water_and_ions ; 确保与 index.ndx 匹配
+tau_t                   = 0.2     0.2   ; 稍微放宽控温常数，减少剧烈波动
+ref_t                   = 300     300   ; 目标温度 300K
+
+; 控压
+pcoupl                  = no            ; NVT 阶段不控压
+
+; 周期性边界
+pbc                     = xyz           ; 三维周期性
+
+; 速度生成
+gen_vel                 = yes           ; 生成随机速度
+gen_temp                = 300           ; 初始温度 300K
+gen_seed                = -1            ; 随机种子

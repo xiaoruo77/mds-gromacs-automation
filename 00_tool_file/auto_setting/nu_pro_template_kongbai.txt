@@ -1,0 +1,350 @@
+# =============================================================================
+# GROMACS 蛋白质–核酸（Protein–RNA / Protein–DNA）全自动参数模板 V2
+# =============================================================================
+# prepare_pressh 的固定流程：
+# 初始化 → 结构审计 → 缺失重原子修复 → 核酸端基处理 → 力场部署 → pdb2gmx
+# → 建盒 → 加水 → 生成 ions.mdp → 0.15 M 加盐并中和 → 建索引
+# → 生成/分发 em.mdp → EM → 生成/分发 nvt.mdp → NVT
+# → 生成/分发 npt.mdp → NPT → 文件整理。
+#
+# ful_md 会先完整执行上述 prepare_pressh，再执行：
+# 生成/分发 md.mdp → 正式 MD → 输出同步与文件整理。
+#
+# 每个步骤均对应 02_nu_pro/automated_scripts 下的一个独立 py 文件。
+# 中途中断后再次执行相同命令，会根据 .workflow 标记从未完成的阶段继续。
+# =============================================================================
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 1] 初始结构与项目目录
+# -----------------------------------------------------------------------------
+
+# 初始结构所在目录。
+# 兼容以下写法：
+#   Linux：/path/to/data
+#   WSL UNC：\\wsl.localhost\DISTRO\home\USER\data
+#   Windows：D:\data（会自动转换成 /mnt/d/data）
+# 留空时，以本 TXT 所在目录作为 raw_path。
+raw_path =
+
+# 蛋白质–核酸复合体结构文件名或完整路径。
+# 支持 .pdb、.cif、.mmcif；结构中应同时包含蛋白质和 RNA/DNA。
+input_structure =
+
+# 项目生成位置；只会在这里生成一个 project_name 文件夹。
+# 留空时使用本 TXT 所在目录。
+target_path =
+
+# 项目总文件夹名字；不要使用 / 或 \。
+project_name = protein_nucleic_project
+
+# 需要准备多少个平行 work。
+# copy_num=3 会始终生成并完成 work_1、work_2、work_3 的 EM/NVT/NPT。
+copy_num = 3
+
+# ful_md 中有多少个 work 继续跑正式 MD。
+# 例如 copy_num=3、begin_md=1：三个 work 都完成 NPT，只有 work_1 跑 MD。
+# prepare_pressh 完全忽略此参数。
+begin_md = 1
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 2] 结构审计、缺失原子和核酸端基
+# -----------------------------------------------------------------------------
+
+# PDBFixer 环境 Python；留空使用：
+# ~/02_download_apps/05_program_apps/01_miniconda/envs/pdbfixer/bin/python
+pdbfixer_python =
+
+# 缺失整段残基/环区的处理策略。
+# stop/停止：检测到后停止，要求先用 Modeller、CHARMM-GUI 等明确建模。
+# 当前不提供“静默自动补环”，避免生成未经确认的构象。
+missing_residue_policy = stop
+
+# 非标准蛋白残基、修饰核苷酸或未知配体的处理策略。
+# stop/停止：停止并在 structure_audit.json 中列出。
+# 金属、修饰核苷酸或辅因子需要明确参数，不能当普通残基强行通过。
+nonstandard_residue_policy = stop
+
+# 核酸 5′端化学形式，可填写中英文：
+#   hydroxyl / 羟基 / 5oh：
+#       若首核苷酸含 P、OP1、OP2，则转成标准 5′-OH。
+#       适用于 Amber/GROMACS 常见 R?5 / D?5 端基模板。
+#   keep / 保留 / phosphate / 磷酸：
+#       保留实验结构中的 5′磷酸；所选力场必须具有对应端基参数，
+#       否则 pdb2gmx 会停止，脚本不会使用 -missing 跳过。
+five_prime_chemistry = hydroxyl
+
+# 是否忽略初始结构中已有的氢并由 pdb2gmx 按力场重新生成。
+# 推荐 T；可填写 T/F、是/否、开启/关闭。
+ignore_input_hydrogens = T
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 3] GROMACS、CPU、GPU 和实时运行
+# -----------------------------------------------------------------------------
+
+# GROMACS 可执行文件；留空依次寻找 /usr/local/gromacs/bin/gmx 和 PATH。
+gmx_path =
+
+# thread-MPI 进程数；单 GPU 通常使用 1。
+hw_mpi = 1
+
+# OpenMP 线程数；可根据 CPU 调整。
+hw_threads = 8
+
+# GPU 模式：
+#   auto/自动/gpu：动力学阶段使用 GPU 的短程、PME 和 bonded；
+#                  EM 因 GROMACS 限制，只把短程非键计算放到 GPU。
+#   cpu/关闭/否：全部使用 CPU。
+gpu_mode = auto
+
+# CPU 线程绑核开关，常用 on/off。
+pinning = on
+
+# 所有 mdrun 默认带 -v，终端会实时显示 step、速度和预计剩余时间。
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 4] 蛋白质–核酸混合力场与水模型
+# -----------------------------------------------------------------------------
+
+# 力场仓库；留空使用：
+# ~/01_work_directory/02_mds_work/00_auto_code/01_gromacs_code/00_tool_file/force_field
+ff_path =
+
+# 推荐使用名字选择；可以带或不带 .ff。
+# 本次已回归：amber99sb-ildn / amber99sb-ildn.ff。
+# 注意：当前仓库中的 amber14sb.ff 没有 rna.rtp/dna.rtp，不能用于核酸体系。
+# 脚本会根据结构中是否含 RNA/DNA 检查 rna.rtp/dna.rtp，不符合就停止。
+ff_name = amber99sb-ildn
+
+# ff_name 留空时才读取编号；编号按仓库内 .ff 文件夹字母顺序。
+ff_idx = 1
+
+# 水模型名字；优先级高于 water_idx，并会核对力场的 watermodels.dat。
+# 常用：tip3p、spce、tip4p、tip4pew、opc（必须由所选力场声明支持）。
+water_name = tip3p
+
+# water_name 留空时按 watermodels.dat 的顺序选择。
+water_idx = 1
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 5] 盒子、溶剂、盐浓度和严格电中性
+# -----------------------------------------------------------------------------
+
+# 是否把溶质放到盒子中心。
+center_system = T
+
+# 盒子形状，等号后兼容中英文：
+#   最小 / 自动 / 十二面体 / dodecahedron：默认，通常体积最小
+#   立方体 / cubic
+#   八面体 / octahedron
+#   长方体 / triclinic
+box_shape = 最小
+
+# 溶质到盒子边界的最短距离，单位 nm。
+box_distance_nm = 1.2
+
+# 溶剂坐标文件；tip3p/spce 通常都使用 GROMACS 的 spc216.gro 几何水盒。
+solvent_coordinate = spc216.gro
+
+# genion 选择的连续溶剂组名字，通常为 SOL。
+solvent_group = SOL
+
+# 盐浓度，单位 mol/L；按照当前盒子体积自动计算盐对数量，不是写死离子数。
+# 填 0 表示不额外添加盐，但 neutralize=T 时仍会加入反离子中和。
+salt_concentration_m = 0.15
+
+# 是否额外加入反离子，使最终总电荷严格为 0。
+neutralize = T
+
+# 正、负离子的 GROMACS 残基名。
+positive_ion_name = NA
+negative_ion_name = CL
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 6] MDP 获取方式：自动生成或从仓库/自定义路径选择
+# -----------------------------------------------------------------------------
+
+# 全局模式：
+#   generate / 生成 / 自动：由脚本按下方参数生成 MDP
+#   template / 模板：读取各阶段的 *_mdp_path/name/idx，再修正必要参数
+# 每个阶段还可用 em_mdp_mode、nvt_mdp_mode 等单独覆盖全局模式。
+mdp_mode = generate
+
+# ----- genion 前的短 grompp 文件 -----
+ions_mdp_mode = generate
+ions_mdp_path =
+ions_mdp_name =
+ions_mdp_idx = 1
+ions_grompp_steps = 500
+
+# ----- EM -----
+# path 留空时模板仓库为 00_tool_file/em_mdp。
+# name 非空优先按名字；name 留空才使用 idx。
+em_mdp_mode = generate
+em_mdp_path =
+em_mdp_name = usual_em.mdp
+em_mdp_idx = 1
+
+# ----- NVT -----
+# path 留空时模板仓库为 00_tool_file/nvt_mdp。
+nvt_mdp_mode = generate
+nvt_mdp_path =
+nvt_mdp_name = usual_nvt.mdp
+nvt_mdp_idx = 1
+
+# ----- NPT -----
+# path 留空时模板仓库为 00_tool_file/npt_mdp。
+npt_mdp_mode = generate
+npt_mdp_path =
+npt_mdp_name = usual_npt.mdp
+npt_mdp_idx = 1
+
+# ----- 正式 MD -----
+# path 留空时模板仓库为 00_tool_file/md_mdp。
+md_mdp_mode = generate
+md_mdp_path =
+md_mdp_name = usual_md.mdp
+md_mdp_idx = 1
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 7] 通用积分、截断、约束和温压耦合参数
+# -----------------------------------------------------------------------------
+
+# 时间步长，单位 ps；有氢键约束时常用 0.002 ps。
+dt_ps = 0.002
+
+# 目标温度，单位 K。
+temperature_k = 300
+
+# 恒温器。推荐 v-rescale；也可按研究方案填写 nose-hoover 等。
+thermostat = v-rescale
+
+# 温度耦合时间常数，单位 ps。
+tau_t_ps = 1.0
+
+# NPT 恒压器；C-rescale 较稳健，也可明确改为 Parrinello-Rahman。
+barostat = C-rescale
+
+# 正式 MD 恒压器；留成 C-rescale 最稳健，也可单独设 Parrinello-Rahman。
+production_barostat = C-rescale
+
+# 压力耦合类型、目标压力和时间常数。
+pcoupltype = isotropic
+pressure_bar = 1.0
+tau_p_ps = 5.0
+compressibility = 4.5e-5
+
+# 键约束和 LINCS。
+constraints = h-bonds
+lincs_iter = 1
+lincs_order = 4
+
+# 邻居表与非键截断，单位 nm。
+nstlist = 20
+rlist_nm = 1.0
+coulombtype = PME
+rcoulomb_nm = 1.0
+vdwtype = cutoff
+rvdw_nm = 1.0
+dispersion_correction = EnerPres
+
+# 蛋白质与核酸合并后的索引组名。
+solute_group_name = Protein_Nucleic
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 8] EM、NVT、NPT 与正式 MD 的阶段长度
+# -----------------------------------------------------------------------------
+
+# EM 积分器、最大步数、收敛阈值和最大位移。
+em_integrator = steep
+em_steps = 10000
+em_tolerance = 500
+em_step_nm = 0.01
+
+# NVT 时长，单位 ps；脚本根据 dt_ps 自动换算 nsteps。
+nvt_time_ps = 100
+
+# NVT 是否对蛋白质和核酸使用 pdb2gmx 生成的位置限制。
+nvt_position_restraints = T
+
+# 初速度随机种子；-1 表示由 GROMACS 自动生成。
+velocity_seed = -1
+
+# NPT 时长，单位 ps。
+npt_time_ps = 100
+
+# NPT 是否继续使用位置限制。
+npt_position_restraints = T
+
+# 正式 MD 默认关闭位置限制。
+md_position_restraints = F
+
+# 正式 MD 时长，单位 ns；支持正整数、小数以及中文句号，例如 0。2。
+# 非空时优先，根据 dt_ps 自动换算精确 nsteps。
+md_time_ns =
+
+# md_time_ns 留空时：
+#   md_mdp_mode=generate：必须填写 md_steps；
+#   md_mdp_mode=template：md_steps 也留空则保留模板原始 nsteps。
+md_steps =
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 9] 轨迹、能量、日志输出与文件整理
+# -----------------------------------------------------------------------------
+
+# 每隔多少步写压缩轨迹、能量和日志。
+trajectory_stride_steps = 500
+energy_stride_steps = 500
+log_stride_steps = 500
+
+# 是否移除可由现有输入重新生成的中间文件，例如 boxed.gro、solvated.gro、ions.tpr。
+# 不会删除 NPT/MD 续跑所需的 gro、cpt、tpr、topol、index 和日志。
+cleanup_reproducible_intermediates = T
+
+
+# -----------------------------------------------------------------------------
+# [STAGE 10] 高级命令行附加参数
+# -----------------------------------------------------------------------------
+# 以下内容会用 shell 风格拆分并追加到相应命令末尾；普通使用请留空。
+# 例：pdb2gmx_extra_args = -ter
+# 注意：启用交互参数后，需要自行保证命令能获得所需输入。
+
+pdb2gmx_extra_args =
+editconf_extra_args =
+solvate_extra_args =
+ions_extra_grompp_args =
+genion_extra_args =
+
+# grompp 默认不放行任何警告。只有理解并确认警告时才把数字改大。
+grompp_maxwarn = 0
+
+em_extra_grompp_args =
+em_extra_mdrun_args =
+nvt_extra_grompp_args =
+nvt_extra_mdrun_args =
+npt_extra_grompp_args =
+npt_extra_mdrun_args =
+md_extra_grompp_args =
+md_extra_mdrun_args =
+
+
+# -----------------------------------------------------------------------------
+# [执行示例]
+# -----------------------------------------------------------------------------
+# 只跑准备和平衡：
+# python3 02_nu_pro/group_scripts/prepare_pressh.py 本参数.txt
+#
+# 从原始结构完整跑到正式 MD：
+# python3 02_nu_pro/group_scripts/ful_md.py 本参数.txt
+#
+# 中断后续跑：
+# python3 02_nu_pro/group_scripts/ful_md.py 已生成的项目文件夹
+# =============================================================================

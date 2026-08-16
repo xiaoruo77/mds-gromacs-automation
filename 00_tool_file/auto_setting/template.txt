@@ -1,0 +1,130 @@
+# =============================================================
+# 🌟 Minai 全自动分子动力学流水线参数模板 (V1.9)
+# 使用方法：修改“=”后的内容，保存为 .txt，运行 gs prepare_pressh [文件名]
+# =============================================================
+# --- [STAGE 1: 体系初始化] ---
+    # 原始文件所在的 Windows 绝对路径，里面应包含受体、配体和对接后的 pdb 文件
+    raw_path = D:\path\to\input_files
+    
+    # 蛋白+配体对接后的复合物文件名 (必须在 raw_path 下找到)
+    cp_pdb = complex.pdb
+    
+    # 对接后单独导出的配体 PDB 文件名 (用于生成配体拓扑)
+    lp_pdb = ligand.pdb
+    
+    # 对接后单独导出的受体 PDB 文件名 (用于生成蛋白拓扑)
+    rp_pdb = receptor.pdb
+    
+    # 从 GLYCAM 网站下载并解压的文件夹路径 (用于处理糖链等结构信息)
+    glycam_files = D:\path\to\glycam_build_directory
+    
+    # 项目生成的目标根目录 (在该目录下会创建一个以 project_name 命名的总文件夹)
+    target_path = D:\path\to\output_root
+    
+    # 本次模拟的唯一标识符 (也是项目文件夹的名字，建议不要重名)
+    project_name = example_protein_ligand
+    
+    # 平行实验的数量 (脚本会自动创建 work_1, work_2... 并并行或顺序执行)
+    copy_num = 3
+
+# --- [STAGE 2: 环境与软硬件配置] ---
+    # 你的自动化工具箱 (包含子脚本、力场、MDP仓库) 所在的 Windows 路径
+    auto_file_win = D:\path\to\MDS_code\2026_8_16_gromacs\01_poly_pro
+    
+    # GROMACS 可执行文件的绝对路径 (留空则脚本尝试自动在 /usr/local/bin 或系统路径中搜寻)
+    gmx_path = 
+    
+    # acpype 插件的绝对路径 (用于处理配体拓扑，不填则从 Conda 环境自动获取)
+    acpype_path = 
+    
+    # MPI 进程数 (通常你的 13 代 i5 单机运行填 1 即可)
+    hw_mpi = 1
+    
+    # 核心分配 (6+4 代表 6 个大核 + 4 个小核，仅作记录及部分底层优化参考)
+    hw_cores = 6+4
+    
+    # 并行线程数 (填入 12 或更高，直接影响 mdrun 的 -ntomp 参数)
+    hw_threads = 12
+    
+    # CPU 型号手动覆盖 (若填入则直接写入 hardsoft.json 存档，不填则读取系统信息)
+    cpu_model = 
+    
+    # GPU 型号手动覆盖 (若填入则直接写入 hardsoft.json 存档，不填则读取 nvidia-smi 信息)
+    gpu_model = 
+
+# --- [STAGE 3: 建模、力场与模板分发] ---
+    # 决策开关：T 代表米奈直接读取下面填写的 _idx 数字；F 代表米奈去仓库里根据 _name 自动搜寻序号
+    use_id = F
+
+    # [力场仓库逻辑]
+    # ff_warehouse 开关：T 代表强制去 ff_path 找力场；F 代表去默认的 ../00_tool_file/force_field 找
+    ff_warehouse = T
+    
+    # 自定义力场目录 (仅在 ff_warehouse = T 且不为空时生效)
+    ff_path = 
+    
+    # 力场序号 (仅在 use_id = T 时必填)
+    ff_idx = 1
+    
+    # 力场目录名（use_id=F 时填写，不写 .ff）。
+    # 常用：amber14sb、amber19sb、amber99sb-ildn、charmm27、oplsaa。
+    # 也已收录 amber03/94/96/99/99sb/GS 与 gromos43a1/43a2/45a3/53a5/53a6/54a7。
+    ff_name = amber14sb
+    
+    # 水模型序号；仅 use_id=T 使用，序号按所选 .ff/watermodels.dat 的实际顺序。
+    Water_idx = 1
+    
+    # 水模型名字；脚本会核对所选力场是否支持。amber14sb 推荐 tip3p/tip4pew；
+    # amber19sb 推荐 opc/opc3；charmm27 推荐 tip3p；oplsaa 推荐 tip4p。
+    water_name = tip3p
+
+    # [MDP 模板仓库逻辑]
+    # mdp_warehouse 开关：T 代表开启自定义路径；F 代表使用默认仓库 (em_mdp, nvt_mdp, 等子文件夹)
+    mdp_warehouse = T
+
+    # 以下四组参数逻辑一致：若设置了路径则去路径找，若为空则该阶段回退至默认子仓库
+    
+    # EM (能量最小化) 阶段：路径、序号、文件名
+    em_mdp_path = 
+    em_mdp_idx = 1
+    em_mdp_name = usual_em.mdp
+
+    # NVT (等温) 阶段：路径、序号、文件名
+    nvt_mdp_path = 
+    nvt_mdp_idx = 1
+    nvt_mdp_name = usual_nvt.mdp
+
+    # NPT (等压) 阶段：路径、序号、文件名
+    npt_mdp_path = 
+    npt_mdp_idx = 1
+    npt_mdp_name = usual_npt.mdp
+
+    # MD (正式模拟) 阶段：路径、序号、文件名 (仅做分发，不一定在 prepare_pressh 中运行)
+    md_mdp_path = 
+    md_mdp_idx = 1
+    md_mdp_name = md.mdp
+
+# --- [STAGE 4: 索引合并与重命名] ---
+    # 索引决策：T 代表手动输入序号；F 代表启用 -ff 模式 (智能识别 Other 和 Protein 并合并)
+    ndx_choose = F
+  
+    # 手动指定的合并组序号 (仅在 ndx_choose = T 时必填，如 1,12)
+    ndx_groups = 1,12
+    
+    # 合并后的新组名 (建议填 protein_ligand，不填则脚本使用默认名)
+    ndx_name = 
+
+# =============================================================
+# 1. 修改参数时请保持“=”两边的空格，这样我读起来更顺畅。
+# 2. 路径里的反斜杠“\”我会自动帮你处理好，直接从 Windows 资源管理器粘贴就行！
+# =============================================================
+
+# 正式 MD 模拟时长，单位 ns；可填写正数或小数，例如 10 或 2.5。
+# 留空=完全采用 md_mdp_name 所选 .mdp 文件中的 nsteps 和 dt。
+# 非空=按 .mdp 的 dt 自动换算 nsteps；prepare_pressh 只准备输入，ful_md 才会运行正式 MD。
+md_time_ns =
+
+# ful_md 正式 MD 数量；prepare_pressh 会忽略本参数，copy_num 始终决定生成多少个 work。
+# 留空=不启用完整生产 MD；正整数 N=在全部 copy_num 个 work 准备完成后，仅让 work_1～work_N 跑正式 MD。
+# 必须满足 1 <= begin_md <= copy_num；例如 copy_num=3、begin_md=1：生成 3 个 work，只给 work_1 跑正式 MD。
+begin_md =
